@@ -1,6 +1,6 @@
 # 02 · 为什么是插件架构：从配置到 Agent 工厂
 
-[课程目录](../README.md) · 上一章：[先弄懂：Agent 到底在做什么](../01-first-agent/README.md) · 下一章：[读 README：一步一步跟完调用链](../03-tool-loop/README.md)
+[课程目录](../../README.md) · 上一章：[先弄懂：Agent 到底在做什么](../01-first-agent/README.md) · 下一章：[读 README：一步一步跟完调用链](../03-tool-loop/README.md)
 
 你在桌面上用图形界面，在服务里通过 SDK 调用。两种入口都可能具备模型和会话能力，但不必挂载完全相同的一组界面插件。先理解『它装了什么』，再理解『它怎么执行』。
 
