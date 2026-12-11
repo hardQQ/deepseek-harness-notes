@@ -4,6 +4,8 @@
 
 你在桌面上用图形界面，在服务里通过 SDK 调用。两种入口都可能具备模型和会话能力，但不必挂载完全相同的一组界面插件。先理解『它装了什么』，再理解『它怎么执行』。
 
+![Profile、配置与 Cordis 装配](overview.jpg)
+
 ![插件怎么拼成一个运行时：02-boot](../figures/02-boot.svg)
 
 ### 把 Profile、Bundle、Cordis 放在不同层

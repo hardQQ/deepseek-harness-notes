@@ -1,42 +1,26 @@
-<p align="center">
-  <img src="assets/composition.jpg" width="820" alt="四个独立插件模块装配在共享的 Cordis 底座上">
-</p>
+# DeepSeek Harness 源码入门
 
-<h1 align="center">DeepSeek Harness 源码导读</h1>
+![一个 Agent 如何用工具：模型提出读取请求，运行时调度文件工具](beginner/01-first-agent/overview.jpg)
 
-<p align="center">写过一个 Agent 之后，读懂 DeepSeek 如何把它做成可扩展、可恢复的运行时。</p>
+给刚学 Agent、会一点 Python 或 Java 的同学。你不需要先懂 TypeScript、Cordis，也不用先开通模型 API。整套教程用同一个例子串起来：**让 Agent 读 README，然后用一句话总结**。每章按「例子 → 流程图或步骤 → 源码入口 → 框架对照 → 小练习」来读。
 
-<p align="center">
-  <img alt="中文源码导读" src="https://img.shields.io/badge/中文-源码导读-087f8c?style=flat-square">
-  <img alt="上游版本 0.2.3-alpha.4" src="https://img.shields.io/badge/上游-0.2.3--alpha.4-27365a?style=flat-square">
-</p>
+Harness 源码固定在 [da0d984（0.2.3-alpha.4）](https://github.com/deepseek-ai/deepseek-harness/commit/da0d9842537f4ce472691d53ad9467eaa5a0b0a8)。LangChain 和 LangGraph 对照使用链接中的 Python 官方文档，帮助理解同一个问题，不代表这些 API 可以互换。
 
-<p align="center">
-  <a href="docs/01-composition.md">从启动读起</a> · <a href="docs/02-turn.md">跟一次工具调用</a> · <a href="docs/06-lab.md">做源码练习</a>
-</p>
+| 章节 | 读完能做什么 |
+|---|---|
+| [01 · 先弄懂：Agent 到底在做什么](beginner/01-first-agent/README.md) | 分清模型、工具和运行时 |
+| [02 · 插件怎么拼成一个运行时](beginner/02-startup/README.md) | 找到当前启动组合启用了哪些能力 |
+| [03 · 读 README：一步一步跟完调用链](beginner/03-tool-loop/README.md) | 追踪哪一步开始第二次模型请求 |
+| [04 · 模型每次到底看到了什么](beginner/04-context/README.md) | 核对模型是否真看见工具结果 |
+| [05 · 工具执行：模型说要改，不代表已经改了](beginner/05-tool-safety/README.md) | 区分审批、并行与最终结算 |
+| [06 · 流式显示和停止：屏幕上的字不是账本](beginner/06-streaming/README.md) | 分清实时预览与已提交记录 |
+| [07 · 重启、续聊与分叉：到底恢复什么](beginner/07-resume/README.md) | 说明续聊、分叉和持久化差异 |
+| [08 · 动手：用一组案例复核，不靠背概念](beginner/08-labs/README.md) | 跑一个不联网的 Agent 工具回路 |
 
+**怎么开始：** 只想先跑起来，先读 01、03、08。正在做自己的 Agent，接着读 04、05、07。下面三个概念最容易混：
 
-> **刚开始学 Agent？** 从 [8 章源码入门教程](beginner/README.md) 开始：每章一个目录，跟一次工具调用入门，并配有 LangChain / LangGraph 对照。下方保留原来的速读路线。
+- **Tool Call**：模型提出要调用什么以及参数是什么。是否能执行，由运行时和工具授权决定。
+- **Session / Thread**：用来定位跨多轮的会话或状态；不是单次执行 ID。
+- **Step**：本文专指 Harness 的逻辑模型请求及其工具处理，不能直接套成 LangGraph 的 super-step。
 
----
-
-如果你已经写过“请求模型 → 执行工具 → 把结果喂回模型”的循环，这份导读从三个实际问题出发：工具如何接入？用户能在执行中插话吗？进程重启后，Agent 如何拿回足够的上下文？
-
-## 阅读路线
-
-| 章节 | 读完能回答 |
-| :--- | :--- |
-| [01 · 启动与插件装配](docs/01-composition.md) | CLI 如何从 profile 组装出一个 Agent 运行时？ |
-| [02 · 追踪一次 Turn](docs/02-turn.md) | 一条用户消息如何推进两次模型请求？ |
-| [03 · 模型、Prompt 与上下文](docs/03-context.md) | 每次请求究竟带了哪些内容？ |
-| [04 · 工具的执行边界](docs/04-tools.md) | 工具何时被选择、检查、并行或拦截？ |
-| [05 · 会话、流式输出与恢复](docs/05-session.md) | UI 预览、会话日志、模型历史如何各司其职？ |
-| [06 · 源码练习](docs/06-lab.md) | 怎样用测试确认自己对运行时的理解？ |
-
-**第一次读**建议先走 01 → 02 → 05，再根据你想改的模块回看 03 或 04。每章有固定提交的源码入口和一个读完就能回答的问题。
-
-## 上游与署名
-
-本文以 DeepSeek AI 官方仓库的 [`da0d984`（0.2.3-alpha.4）](https://github.com/deepseek-ai/deepseek-harness/commit/da0d9842537f4ce472691d53ad9467eaa5a0b0a8) 为版本基线。这是独立学习笔记，正文使用原创讲解。插图由 GPT Image 生成，精确的流程和事件以正文、源码为准。
-
-README 的章节导航参考 [Build Your Own X](https://github.com/codecrafters-io/build-your-own-x)，入口的简洁结构参考 [nanoGPT](https://github.com/karpathy/nanoGPT)。
+**配图怎么读：** 各章开头的浅色主图帮助先抓重点；下方的线图保留具体状态与分支。代码和精确行为以锁定版本的上游源码为准。
