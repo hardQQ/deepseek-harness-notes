@@ -10,6 +10,8 @@
 
 </div>
 
+> **想动手写插件？** 读[从零开发 DeepSeek Harness 插件](build-a-plugin/README.md)，从一个本地工具做到打包安装。
+
 ## 适合谁看
 
 学过一点 Python 或 Java、想从「会调用模型」走到「看懂 Agent 怎么运行」的同学。不必先懂 TypeScript 或 Cordis，也不用先开通模型 API。

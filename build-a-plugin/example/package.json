@@ -1,0 +1,32 @@
+{
+  "name": "dsh-lesson-glossary",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "files": [
+    "index.js",
+    "glossary.js",
+    "cordis.patch.yml"
+  ],
+  "engines": {
+    "dsh": "0.2.3-alpha.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
+    "@deepseek-ai/schemastery": "3.20.0-alpha.3"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
+    "@deepseek-ai/schemastery": "3.20.0-alpha.3"
+  },
+  "scripts": {
+    "test": "node --test test/glossary.test.js",
+    "test:adapter": "node --test test/adapter.test.js"
+  }
+}

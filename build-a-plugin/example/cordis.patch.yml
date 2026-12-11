@@ -1,0 +1,5 @@
+- insert:
+    - id: lesson-glossary
+      name: dsh-lesson-glossary
+      config:
+        includeExample: true
