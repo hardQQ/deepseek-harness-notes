@@ -1,26 +1,40 @@
+<div align="center">
+
 # DeepSeek Harness 源码入门
 
-![一个 Agent 如何用工具：模型提出读取请求，运行时调度文件工具](beginner/01-first-agent/overview.jpg)
+**沿一次工具调用，弄懂插件怎么装起来、Agent 怎么跑、会话怎么恢复。**
 
-给刚学 Agent、会一点 Python 或 Java 的同学。你不需要先懂 TypeScript、Cordis，也不用先开通模型 API。整套教程用同一个例子串起来：**让 Agent 读 README，然后用一句话总结**。每章按「例子 → 流程图或步骤 → 源码入口 → 框架对照 → 小练习」来读。
+[先看插件化](beginner/02-startup/README.md) · [跟读一次工具调用](beginner/03-tool-loop/README.md) · [做一个离线实验](beginner/08-labs/README.md)
 
-Harness 源码固定在 [da0d984（0.2.3-alpha.4）](https://github.com/deepseek-ai/deepseek-harness/commit/da0d9842537f4ce472691d53ad9467eaa5a0b0a8)。LangChain 和 LangGraph 对照使用链接中的 Python 官方文档，帮助理解同一个问题，不代表这些 API 可以互换。
+<img src="beginner/01-first-agent/overview.jpg" width="800" alt="中文流程图：模型提出读 README 的请求，Harness 调度文件工具，再把结果传回模型">
 
-| 章节 | 读完能做什么 |
+</div>
+
+## 适合谁看
+
+学过一点 Python 或 Java、想从「会调用模型」走到「看懂 Agent 怎么运行」的同学。不必先懂 TypeScript 或 Cordis，也不用先开通模型 API。
+
+## 怎么学
+
+**先看例子和图，再沿链接看源码，最后做一题。** 第一次读建议走 **01 → 02 → 03 → 08**；想查工具审批、流式显示或会话恢复，可以按下表跳读。
+
+## 看完能学到什么
+
+- 讲清 **为什么把运行时做成插件**，顺着 Profile、Cordis 和 AgentFactory 找到装配过程。
+- 追踪 **一次完整工具调用**，分清模型选择、运行时审批、工具执行和下一次请求。
+- 分辨 **实时预览、会话日志、恢复状态**，并对照 LangChain、LangGraph、Claude Code 和 Codex 各自的设计边界。
+
+## 章节地图
+
+| 章节 | 看懂什么 |
 |---|---|
-| [01 · 先弄懂：Agent 到底在做什么](beginner/01-first-agent/README.md) | 分清模型、工具和运行时 |
-| [02 · 插件怎么拼成一个运行时](beginner/02-startup/README.md) | 找到当前启动组合启用了哪些能力 |
-| [03 · 读 README：一步一步跟完调用链](beginner/03-tool-loop/README.md) | 追踪哪一步开始第二次模型请求 |
-| [04 · 模型每次到底看到了什么](beginner/04-context/README.md) | 核对模型是否真看见工具结果 |
-| [05 · 工具执行：模型说要改，不代表已经改了](beginner/05-tool-safety/README.md) | 区分审批、并行与最终结算 |
-| [06 · 流式显示和停止：屏幕上的字不是账本](beginner/06-streaming/README.md) | 分清实时预览与已提交记录 |
-| [07 · 重启、续聊与分叉：到底恢复什么](beginner/07-resume/README.md) | 说明续聊、分叉和持久化差异 |
-| [08 · 动手：用一组案例复核，不靠背概念](beginner/08-labs/README.md) | 跑一个不联网的 Agent 工具回路 |
+| [01 · Agent 怎么用工具](beginner/01-first-agent/README.md) | 模型、运行时、工具各自负责什么 |
+| [02 · 为什么是插件架构](beginner/02-startup/README.md) | 启动装配、工厂注册，以及 Claude Code / Codex 对照 |
+| [03 · 跟完一次工具调用](beginner/03-tool-loop/README.md) | Turn、Step、Attempt 和两个模型请求 |
+| [04 · 模型每次看到了什么](beginner/04-context/README.md) | 请求、工具定义与消息投影 |
+| [05 · 工具执行与权限](beginner/05-tool-safety/README.md) | 审批、并行和结果提交 |
+| [06 · 流式输出与取消](beginner/06-streaming/README.md) | 屏幕上的增量和正式记录的区别 |
+| [07 · 续聊、分叉与恢复](beginner/07-resume/README.md) | Session、写入所有权和状态恢复 |
+| [08 · 动手练习](beginner/08-labs/README.md) | 不联网跑通三条工具路径，再读上游测试 |
 
-**怎么开始：** 只想先跑起来，先读 01、03、08。正在做自己的 Agent，接着读 04、05、07。下面三个概念最容易混：
-
-- **Tool Call**：模型提出要调用什么以及参数是什么。是否能执行，由运行时和工具授权决定。
-- **Session / Thread**：用来定位跨多轮的会话或状态；不是单次执行 ID。
-- **Step**：本文专指 Harness 的逻辑模型请求及其工具处理，不能直接套成 LangGraph 的 super-step。
-
-**配图怎么读：** 各章开头的浅色主图帮助先抓重点；下方的线图保留具体状态与分支。代码和精确行为以锁定版本的上游源码为准。
+<sub>源码基线：[DeepSeek Harness da0d984（0.2.3-alpha.4）](https://github.com/deepseek-ai/deepseek-harness/commit/da0d9842537f4ce472691d53ad9467eaa5a0b0a8) · 教学笔记，非官方文档。</sub>

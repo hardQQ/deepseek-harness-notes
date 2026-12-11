@@ -27,6 +27,15 @@
 
 参考 [LangGraph 持久化](https://docs.langchain.com/oss/python/langgraph/persistence) 和 [LangChain 长期记忆](https://docs.langchain.com/oss/python/langchain/long-term-memory)。Session ID 和 thread_id 可以做类比，不代表数据格式、保存粒度或重放语义相同。
 
+## 源码剖面：续聊不是把旧聊天字符串塞回来
+
+1. [AgentLoop.resume](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/index.ts#L792-L834) 先检查是否配置了持久化，再通过 SessionData 以写模式打开同一个 ID。先取得写入所有权有实际意义：否则两个恢复请求可能同时把不同结果写到同一条会话。
+2. [resumeWith 和初始化](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/index.ts#L820-L850) 用恢复模式准备 Session，补齐未保存的后缀，再把已经取得的数据交给初始化事务。收到恢复请求不代表对象可以绕过初始化就对外服务。
+3. [关闭资源的顺序](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/index.ts#L501-L538) 先取消或等待执行安静，再释放运行作用域、关闭数据句柄与拆除 registry 项。用「先从 Map 删除」模拟关闭，会让活跃请求还在跑，却失去负责它的资源。
+4. Fork 则用新身份和指定父事件前缀创建，读 [Fork 数据与源前缀测试](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/tests/fork-source.spec.ts) 对照。新分支能复用以前读过的内容，但不等于回滚父会话已经做过的外部动作。
+
+**自己做报价 Agent 的启发：** 页面显示断线、Agent 状态恢复和保险公司是否已经受理，是三个状态。持久化会话可以回答「我们最后记下了什么」；核对外部业务请求要靠业务请求号、查询和幂等约束。LangGraph checkpointer 也不是外部副作用的回滚系统。
+
 **小练习：** A 用户换个会话仍记得自己的偏好，B 用户不能读到 A 的偏好。这个验收不能只测『相同 thread_id 恢复成功』，还要测同一用户跨线程和不同用户隔离。
 
 **上游源码参考：** [固定版本的源码或说明](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/README.md)。

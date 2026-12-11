@@ -24,6 +24,20 @@
 - **LangChain**：用 [create_agent](https://docs.langchain.com/oss/python/langchain/agents) 把模型和你提供的读文件工具装进 Agent，框架负责处理循环。
 - **LangGraph**：如果产品规定一定先查 README，可以显式画出「读取 → 总结」两个节点；如果希望模型自己选，再加入模型、工具节点和条件边。LangGraph 能实现自主循环，不代表用了 LangGraph 就只能走固定流程。
 
+## 读源码：把「运行时」定位到三处代码
+
+**先问一个问题：文件内容是谁拿到的？** 模型给的不是 Java 或 Python 函数对象，而是带名称、参数和调用身份的结构化意图。Harness 必须把这条意图交给它实际注册的工具。可用工具、执行，以及结果进入下一次请求，是三个不同时间点。
+
+| 断点 | 看哪个变量或调用 | 能排除什么误会 |
+|---|---|---|
+| [预处理与工具快照](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/agent.ts#L286-L311) | model.current()、ToolStep.capture() | 工具注册在别处，不代表本步一定会把它发给模型 |
+| [助手输出转工具执行](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/agent.ts#L548-L585) | message.content 里的 tool-call、ctx.tools.execute | 模型说「已读」不等于工具真的执行 |
+| [下一步的控制](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/agent.ts#L332-L385) | step 的返回值、inbox.nextStep | 一次工具完成，不代表整个 Turn 已经结束 |
+
+**走两个对照样例。** 「你好」可能在第一个请求直接生成文字，过滤出来的工具调用数组是空；「概括本地 README」则可能先给出读取意图，Harness 执行并记录结果后，再把带有证据的历史交给模型。即使工具失败，模型也应该从失败结果解释原因，不能编造文件内容。
+
+> **设计思想：把选择权和执行权分开。** 模型处理开放式问题；程序控制可用能力、授权和事实记录。后面读插件系统时，会看到这种分工又多出一层：调用方依赖服务接口，真正提供服务的实现可以换。
+
 **小练习：** 判断「翻译我贴的这句话」和「翻译本地 README 第一段」哪个需要工具。答案：前者的材料已经在输入中；后者缺文件正文，需要读文件或让用户提供。
 
 **上游源码参考：** [固定版本的源码或说明](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/docs/architecture.md)。

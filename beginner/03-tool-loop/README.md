@@ -87,6 +87,23 @@ print(flow.compile().invoke({"question": "这个项目做什么？"})["answer"])
 
 拿「你好」当反例：第一段的模型可以直接回答；第二段仍然会执行 read，因为程序把边写死了。若你要的是自主 LangGraph，把第一步改成模型节点，再用条件边决定去工具节点还是结束。**对比的是这两段程序选择了什么控制方式，不是两个框架能力的上限。**
 
+## 跟着源码走一遍：从 Inbox 到下一次请求
+
+**第一站：认领不是提交。** [preStep](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/agent.ts#L286-L311) 从 Inbox 认领输入、读取模型选择、捕获工具视图并组装提示。agent/pre-step 可以拒绝或改写。进入 [turn](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/agent.ts#L315-L385) 再看它什么时候写 step/start：这是运行时状态边界，不是收到 UI 消息就立刻写的。
+
+**第二站：模型先给动作，工具后执行。** [step](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/agent.ts#L423-L479) 用预处理产出的决定准备请求。模型流结束后，[输出结算与工具分支](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/agent.ts#L548-L585) 先提交助手消息，再过滤其中的 tool-call，交给 ctx.tools.execute。工具结果存在，但没有要求立即结束时，这里返回空的结束理由，让外层继续推进。
+
+**第三站：结束有多个出口。** 没有工具调用可以得到 completed；输出打到 token 上限有独立原因；工具也能通过 concludesTurn 说明这批工作不需再问模型。外层还会再查下一步 Inbox，必要时触发 turn-stopping 钩子；最终在收尾路径写 turn/end。所以业务成功另须用业务结果判定。
+
+| 改一个条件 | 你预计看到什么 |
+|---|---|
+| 首次输入被拦截 | 有 Turn 边界，但可以没有 step/start |
+| 适配器返回可重试错误，恢复策略准许重试 | 同一 Step 里的另一次尝试；不会因此把原用户消息重复接纳 |
+| 读文件时用户另发一句补充 | 查 Inbox 接纳时机，已冻结的旧请求不会被原地改写 |
+| 模型回复「搞定」但业务查询返回错误 | 可以结束 Turn，但业务失败仍需显式说清 |
+
+对照 [错误恢复测试](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/tests/request-error.spec.ts#L38-L133)：错误恢复不是「捕获所有异常然后重试」。测试特意区分请求失败、中间件自身失败与取消优先级。
+
 **小练习：** 若第一次模型请求重试一次，随后执行一个工具，再由第二个 Step 返回总结，这个例子的计数是 1 Turn、2 Step、3 次模型尝试、1 次工具执行。
 
 **上游源码参考：** [固定版本的源码或说明](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/README.md)。
