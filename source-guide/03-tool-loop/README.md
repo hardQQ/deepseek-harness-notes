@@ -4,11 +4,11 @@
 
 用户发一句话，不代表只会调用模型一次。下面不用猜模型在『想什么』，只跟踪输入、调用、结果和下一次请求。
 
-![用户提问到模型生成摘要](overview.jpg)
+![用户提问到模型生成摘要](overview.png)
 
-![读 README：一步一步跟完调用链：03-turn](../figures/03-turn.svg)
+![读 README：一步一步跟完调用链：03-turn](../figures/03-turn.png)
 
-![读 README：一步一步跟完调用链：04-boundaries](../figures/04-boundaries.svg)
+![读 README：一步一步跟完调用链：04-boundaries](../figures/04-boundaries.png)
 
 ### 把整轮拆成可观测的六步
 

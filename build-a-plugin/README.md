@@ -8,7 +8,7 @@
 
 我们只做一件小事：输入 `session`，让 `lesson_glossary` 返回本地词表的定义和例子。不改 Harness 源码，不重写 Agent 循环，不读文件、不发网络请求，也不要求你提供 API Key 才能开始学。
 
-![插件从 npm 包进入 Harness，以及工具结果如何回到模型](figures/plugin-flow.svg)
+![插件从 npm 包进入 Harness，以及工具结果如何回到模型](figures/plugin-flow.png)
 
 ## 先跑起来
 

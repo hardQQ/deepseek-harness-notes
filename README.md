@@ -6,7 +6,7 @@
 
 [先看插件化](source-guide/02-startup/README.md) · [跟读一次工具调用](source-guide/03-tool-loop/README.md) · [做一个离线实验](source-guide/08-labs/README.md)
 
-<img src="source-guide/01-first-agent/overview.jpg" width="800" alt="中文流程图：模型提出读 README 的请求，Harness 调度文件工具，再把结果传回模型">
+<img src="source-guide/01-first-agent/overview.png" width="800" alt="中文流程图：模型提出读 README 的请求，Harness 调度文件工具，再把结果传回模型">
 
 </div>
 

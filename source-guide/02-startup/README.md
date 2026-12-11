@@ -4,9 +4,9 @@
 
 你在桌面上用图形界面，在服务里通过 SDK 调用。两种入口都可能具备模型和会话能力，但不必挂载完全相同的一组界面插件。先理解『它装了什么』，再理解『它怎么执行』。
 
-![Profile、配置与 Cordis 装配](overview.jpg)
+![Profile、配置与 Cordis 装配](overview.png)
 
-![插件怎么拼成一个运行时：02-boot](../figures/02-boot.svg)
+![插件怎么拼成一个运行时：02-boot](../figures/02-boot.png)
 
 ### 把 Profile、Bundle、Cordis 放在不同层
 
@@ -46,7 +46,7 @@
 
 ## 源码剖面二：调用方不直接 new 默认 Agent
 
-![AgentFactory：装配层挂载默认 AgentLoop，调用方经过 ctx.agents 调用工厂](../figures/13-agent-factory.svg)
+![AgentFactory：装配层挂载默认 AgentLoop，调用方经过 ctx.agents 调用工厂](../figures/13-agent-factory.png)
 
 1. [AgentFactory 契约](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent/src/index.ts#L199-L225) 位于公共 Agent 包。在 [AgentRegistry.create / resume](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent/src/index.ts#L440-L480)，注册表先取当前工厂，再把创建或恢复委托给它。调用方看到的是契约，不需要知道默认实现从哪个包导入。
 2. [AgentLoop 初始化](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/index.ts#L284-L331) 注入所需服务，然后把自己注册成工厂，同时注册模型选择与 Inbox 投影。它就是一项默认提供者，不是所有地方都必须直接引用的入口。
