@@ -15,6 +15,9 @@
   <a href="docs/01-composition.md">从启动读起</a> · <a href="docs/02-turn.md">跟一次工具调用</a> · <a href="docs/06-lab.md">做源码练习</a>
 </p>
 
+
+> **刚开始学 Agent？** 从 [8 章源码入门教程](beginner/README.md) 开始：每章一个目录，跟一次工具调用入门，并配有 LangChain / LangGraph 对照。下方保留原来的速读路线。
+
 ---
 
 如果你已经写过“请求模型 → 执行工具 → 把结果喂回模型”的循环，这份导读从三个实际问题出发：工具如何接入？用户能在执行中插话吗？进程重启后，Agent 如何拿回足够的上下文？
